@@ -255,6 +255,50 @@ class ClientTest extends TestCase
         static::assertTrue($response->status() === 422);
     }
 
+    public function test_retried_endpoint_maps_client_error_to_client_exception(): void
+    {
+        $this->expectException(ClientException::class);
+        $this->expectExceptionMessage('foo');
+
+        $this->sendFailing(400);
+    }
+
+    public function test_retried_endpoint_maps_server_error_to_server_exception(): void
+    {
+        $this->expectException(ServerException::class);
+        $this->expectExceptionMessage('foo');
+
+        $this->sendFailing(500);
+    }
+
+    /**
+     * Sends a request whose pending request fails (after retries) with the given status.
+     */
+    protected function sendFailing(int $status): void
+    {
+        $this->mock(Factory::class)->expects('withoutRedirecting')->andReturnUsing(
+            static function () use ($status): MockInterface {
+                $pending = Mockery::mock(PendingRequest::class)->makePartial();
+
+                $pending->expects('send')->andThrow(
+                    new RequestException(
+                        new Response(
+                            new GuzzleResponse(
+                                $status, ['content-type' => 'application/json'], json_encode(['error_message' => 'foo'])
+                            )
+                        )
+                    )
+                );
+
+                return $pending;
+            }
+        );
+
+        $this->app->make(Client::class)->send(
+            'post', 'https://endpoint/{api_version}/', new ApiRequest('foo', 'bar', ['foo' => 'bar'])
+        );
+    }
+
     public function test_factory_returns_throwable_transformed_into_unknown_exception(): void
     {
         $this->expectException(UnknownException::class);
