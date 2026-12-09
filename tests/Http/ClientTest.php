@@ -342,23 +342,29 @@ class ClientTest extends TestCase
         static::assertTrue($response->ok());
     }
 
-    public function test_accepts_empty_body_when_allowed(): void
+    public function test_accepts_json_content_type_with_charset(): void
     {
         $this->mock(Factory::class)->expects('withoutRedirecting')->andReturnUsing(
             static function (): MockInterface {
                 $pending = Mockery::mock(PendingRequest::class)->makePartial();
 
-                $pending->expects('send')->andReturn(new Response(new GuzzleResponse(204)));
+                $pending->expects('send')->andReturn(
+                    new Response(
+                        new GuzzleResponse(
+                            200, ['content-type' => 'application/json; charset=utf-8'], json_encode(['baz' => 'quz'])
+                        )
+                    )
+                );
 
                 return $pending;
             }
         );
 
         $response = $this->app->make(Client::class)->send(
-            'delete', 'https://endpoint/{api_version}/', new ApiRequest('foo', 'bar'), true
+            'post', 'https://endpoint/{api_version}/', new ApiRequest('foo', 'bar', ['foo' => 'bar'])
         );
 
-        static::assertSame(204, $response->status());
+        static::assertSame('quz', $response->json('baz'));
     }
 
     public function test_throws_server_exception_if_response_not_json(): void
