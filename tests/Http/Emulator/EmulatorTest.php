@@ -2,7 +2,7 @@
 
 namespace Tests\Http\Emulator;
 
-use Illuminate\Http\Client\RequestException;
+use Laragear\Transbank\Exceptions\ClientException;
 use Laragear\Transbank\Services\Webpay;
 use Orchestra\Testbench\Attributes\DefineEnvironment;
 use Tests\TestCase;
@@ -98,11 +98,11 @@ class EmulatorTest extends TestCase
         );
     }
 
-    public function test_commit_unknown_token_throws_request_exception(): void
+    public function test_commit_unknown_token_throws_client_exception(): void
     {
         $webpay = $this->app->make(Webpay::class);
 
-        $this->expectException(RequestException::class);
+        $this->expectException(ClientException::class);
         $this->expectExceptionMessage('The transaction does not exist.');
 
         $webpay->commit('unknown-token');

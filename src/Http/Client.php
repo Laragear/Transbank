@@ -114,12 +114,9 @@ class Client
         try {
             return $request->send($method, $this->setApiVersion($endpoint), $data);
         } catch (RequestException $exception) {
-            // If the transaction is aborted, it will be rendered as a 422. Return the response as-is.
-            if ($exception->response->status() === 422) {
-                return $exception->response;
-            }
-
-            throw $exception;
+            // Retried requests throw on any 4xx or 5xx status. Return the response as-is and let
+            // the response check map it, like a 422 (aborted transaction) or the non-retried calls.
+            return $exception->response;
         } catch (ConnectionException $exception) {
             throw new NetworkException('Could not establish connection with Transbank.', $api, null, $exception);
         } catch (Throwable $exception) {
