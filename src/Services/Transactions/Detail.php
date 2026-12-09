@@ -31,7 +31,7 @@ class Detail implements Arrayable
         ];
 
         if ($this->installments) {
-            $array['installments'] = $this->installments;
+            $array['installments_number'] = $this->installments;
         }
 
         return $array;
