@@ -22,12 +22,12 @@ trait SendsRequests
     /**
      * Sends an ApiRequest to Transbank, returns a response array.
      */
-    protected function send(ApiRequest $apiRequest, array $replace = []): Response
+    protected function send(ApiRequest $apiRequest, array $replace = [], bool $allowEmptyBody = false): Response
     {
         [$method, $endpoint] = static::ENDPOINTS[$apiRequest->action];
 
         return $this->client->send(
-            $method, str_replace(array_keys($replace), $replace, $endpoint), $apiRequest
+            $method, str_replace(array_keys($replace), $replace, $endpoint), $apiRequest, $allowEmptyBody
         );
     }
 
