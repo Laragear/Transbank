@@ -4,6 +4,7 @@ namespace Laragear\Transbank\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Laragear\Transbank\Http\Requests\WebpayRequest;
 use function abort_unless;
 use function cache;
 use function config;
@@ -25,7 +26,7 @@ class ProtectTransaction
      */
     protected function requestComesFromTransbank(Request $request): bool
     {
-        if (! $token = $this->token($request)) {
+        if (! $token = WebpayRequest::tokenFrom($request)) {
            return false;
         }
 
@@ -33,13 +34,5 @@ class ProtectTransaction
 
         return ! ($protect['enabled'] ?? false)
             || cache()->store($protect['store'] ?? null)->pull(($protect['prefix'] ?? 'transbank|token').'|'.$token);
-    }
-
-    /**
-     * Returns the incoming transaction token from Transbank, if any.
-     */
-    protected function token(Request $request): ?string
-    {
-        return $request->input('token_ws') ?? $request->input('TBK_TOKEN') ?? $request->input('token');
     }
 }
