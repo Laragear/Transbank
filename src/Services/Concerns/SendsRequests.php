@@ -7,6 +7,7 @@ use Laragear\Transbank\ApiRequest;
 use Laragear\Transbank\Services\Transactions\Transaction;
 use Laragear\Transbank\Services\Transactions\TransactionDetailed;
 use function array_keys;
+use function array_map;
 use function str_replace;
 
 trait SendsRequests
@@ -27,7 +28,7 @@ trait SendsRequests
         [$method, $endpoint] = static::ENDPOINTS[$apiRequest->action];
 
         return $this->client->send(
-            $method, str_replace(array_keys($replace), $replace, $endpoint), $apiRequest
+            $method, str_replace(array_keys($replace), array_map('rawurlencode', $replace), $endpoint), $apiRequest
         );
     }
 

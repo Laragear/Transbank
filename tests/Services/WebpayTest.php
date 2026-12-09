@@ -20,6 +20,23 @@ class WebpayTest extends TestCase
 {
     use CreatesServerResponse;
 
+    public function test_status_escapes_the_token_in_the_path(): void
+    {
+        $endpoint = null;
+
+        $this->mock(Client::class)
+            ->expects('send')
+            ->andReturnUsing(function (string $method, string $path) use (&$endpoint) {
+                $endpoint = $path;
+
+                return $this->serverResponse(['status' => 'INITIALIZED']);
+            });
+
+        $this->app->make(Webpay::class)->status('a/b c');
+
+        static::assertSame('rswebpaytransaction/api/webpay/{api_version}/transactions/a%2Fb%20c', $endpoint);
+    }
+
     public function test_create(): void
     {
         $buyOrder = 'test-buyOrder';
