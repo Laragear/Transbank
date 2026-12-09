@@ -4,8 +4,10 @@ namespace Laragear\Transbank\Http\Requests;
 
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\Request;
 use Laragear\Transbank\Services\Transactions\Transaction;
 use Laragear\Transbank\Services\Webpay;
+use RuntimeException;
 use function is_callable;
 
 class WebpayRequest extends FormRequest
@@ -132,11 +134,23 @@ class WebpayRequest extends FormRequest
 
     /**
      * Returns the Transaction Token from the request.
+     *
+     * @throws \RuntimeException
      */
     protected function token(): string
     {
-        // The token may come in several flavors, like `ProtectTransaction` already handles.
-        return $this->input('token_ws') ?? $this->input('TOKEN_WS') ?? $this->input('token') ?? $this->input('TBK_TOKEN');
+        return static::tokenFrom($this) ?? throw new RuntimeException('The request has no Transbank token.');
+    }
+
+    /**
+     * Returns the first Transbank token found in the request, if any.
+     *
+     * This is the only place that decides the token precedence, so `ProtectTransaction`
+     * protects the same token this request commits.
+     */
+    public static function tokenFrom(Request $request): ?string
+    {
+        return $request->input('token_ws') ?? $request->input('TOKEN_WS') ?? $request->input('token') ?? $request->input('TBK_TOKEN');
     }
 
     /**
