@@ -30,7 +30,14 @@ trait DebugsTransactions
      */
     protected function logResponse(ApiRequest $apiRequest, Response $response, ?string $token = null): void
     {
-        $context = ['api_request' => $apiRequest, 'raw_response' => $response->json()];
+        $rawResponse = $response->json();
+
+        // The response of a registration confirmation carries the `tbk_user` in clear.
+        if (isset($rawResponse['tbk_user'])) {
+            $rawResponse['tbk_user'] = $this->maskTbkUser($rawResponse['tbk_user']);
+        }
+
+        $context = ['api_request' => $apiRequest, 'raw_response' => $rawResponse];
 
         if ($token) {
             $context['token'] = $token;
