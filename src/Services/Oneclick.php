@@ -131,7 +131,7 @@ class Oneclick
         $this->logger->debug('Deleting registration', ['api_request' => $this->redactApiRequest($apiRequest)]);
         $this->event->dispatch(new RegistrationDeleting($apiRequest));
 
-        $response = $this->send($apiRequest);
+        $response = $this->send($apiRequest, [], true);
 
         $this->logResponse($apiRequest, $response, $this->maskTbkUser($tbkUser));
         $this->event->dispatch(new RegistrationDeleted($apiRequest));
