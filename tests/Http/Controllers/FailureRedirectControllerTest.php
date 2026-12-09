@@ -96,6 +96,17 @@ class FailureRedirectControllerTest extends TestCase
     }
 
     #[DefineEnvironment('useTestbenchMiddleware')]
+    public function test_keeps_the_destination_query_string(): void
+    {
+        Route::group([], static function (): void {
+            RouteRedirect::as('confirm', 'test?lang=es');
+        });
+
+        $this->post('confirm', ['token_ws' => 'foo'])
+            ->assertRedirect('http://localhost/test?lang=es&token_ws=foo');
+    }
+
+    #[DefineEnvironment('useTestbenchMiddleware')]
     public function test_redirect_route_pushes_only_transbank_keys(): void
     {
         Route::group([], static function (): void {

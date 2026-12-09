@@ -6,6 +6,7 @@ use Illuminate\Support\Str;
 use Laragear\Transbank\Facades\Webpay;
 use Laragear\Transbank\Http\Requests\WebpayRequest;
 use Laragear\Transbank\Services\Transactions\Transaction;
+use RuntimeException;
 use Tests\TestCase;
 
 class WebpayRequestTest extends TestCase
@@ -35,6 +36,20 @@ class WebpayRequestTest extends TestCase
         });
 
         $this->get('confirm?token_ws=foo')->assertJson(['baz' => 'quz']);
+    }
+
+    public function test_transaction_without_token_throws_a_clear_exception(): void
+    {
+        $this->app->make('router')->get('confirm', function (WebpayRequest $request) {
+            return $request->transaction();
+        });
+
+        $this->withoutExceptionHandling();
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('The request has no Transbank token.');
+
+        $this->get('confirm');
     }
 
     public function test_commits_transaction_only_once(): void

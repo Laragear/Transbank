@@ -15,9 +15,12 @@ use Laragear\Transbank\Exceptions\ServerException;
 use Laragear\Transbank\Exceptions\UnknownException;
 use Laragear\Transbank\Transbank;
 use Throwable;
+use function explode;
 use function str_contains;
 use function str_replace;
+use function strtolower;
 use function strtoupper;
+use function trim;
 
 class Client
 {
@@ -56,8 +59,10 @@ class Client
 
     /**
      * Sends a transaction to Transbank servers.
+     *
+     * An empty body is accepted when `$allowEmptyBody` is true, like on registration deletions.
      */
-    public function send(string $method, string $endpoint, ApiRequest $request): Response
+    public function send(string $method, string $endpoint, ApiRequest $request, bool $allowEmptyBody = false): Response
     {
         /** @var \Illuminate\Http\Client\PendingRequest $pendingRequest */
         $pendingRequest = $this->http
@@ -84,7 +89,7 @@ class Client
 
         $response = $this->toTransbank($pendingRequest, $request, strtoupper($method), $endpoint);
 
-        $this->throwExceptionOnResponseError($request, $response);
+        $this->throwExceptionOnResponseError($request, $response, $allowEmptyBody);
 
         return $response;
     }
@@ -111,12 +116,9 @@ class Client
         try {
             return $request->send($method, $this->setApiVersion($endpoint), $data);
         } catch (RequestException $exception) {
-            // If the transaction is aborted, it will be rendered as a 422. Return the response as-is.
-            if ($exception->response->status() === 422) {
-                return $exception->response;
-            }
-
-            throw $exception;
+            // Retried requests throw on any 4xx or 5xx status. Return the response as-is and let
+            // the response check map it, like a 422 (aborted transaction) or the non-retried calls.
+            return $exception->response;
         } catch (ConnectionException $exception) {
             throw new NetworkException('Could not establish connection with Transbank.', $api, null, $exception);
         } catch (Throwable $exception) {
@@ -135,10 +137,17 @@ class Client
     /**
      * Checks if the Response is an error or not.
      */
-    protected function throwExceptionOnResponseError(ApiRequest $apiRequest, Response $response): void
+    protected function throwExceptionOnResponseError(ApiRequest $apiRequest, Response $response, bool $allowEmptyBody = false): void
     {
+        // A successful empty body, like a 204, has nothing to check as JSON.
+        $isEmpty = ! $response->toPsrResponse()->getBody()->getSize();
+
+        if ($allowEmptyBody && $isEmpty && $response->successful()) {
+            return;
+        }
+
         // Bail out if the response is present but is not JSON.
-        if ($response->header('Content-Type') !== 'application/json' ||
+        if (strtolower(trim(explode(';', $response->header('Content-Type'))[0])) !== 'application/json' ||
             !$response->toPsrResponse()->getBody()->getSize()) {
             throw new ServerException('Non-JSON response received.', $apiRequest, $response);
         }

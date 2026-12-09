@@ -6,9 +6,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\RedirectController;
 use Illuminate\Routing\UrlGenerator;
-use Illuminate\Support\Str;
 use function abort_if;
 use function http_build_query;
+use function str_contains;
 
 class FailureRedirectController extends RedirectController
 {
@@ -23,9 +23,9 @@ class FailureRedirectController extends RedirectController
 
         $redirect = parent::__invoke($request, $url);
 
-        $redirect->setTargetUrl(
-            Str::of($redirect->getTargetUrl())->afterLast('?')->finish('?')->append(http_build_query($keys))
-        );
+        $target = $redirect->getTargetUrl();
+
+        $redirect->setTargetUrl($target.(str_contains($target, '?') ? '&' : '?').http_build_query($keys));
 
         return $redirect;
     }

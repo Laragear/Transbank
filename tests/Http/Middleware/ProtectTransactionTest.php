@@ -31,6 +31,7 @@ class ProtectTransactionTest extends TestCase
     {
         return [
             ['token_ws', 'foo'],
+            ['TOKEN_WS', 'foo'],
             ['TBK_TOKEN', 'foo'],
             ['token', 'foo'],
         ];
@@ -65,6 +66,16 @@ class ProtectTransactionTest extends TestCase
 
         $this->post('confirm', [$name => 'bar'])->assertOk();
         $this->post('confirm', [$name => 'bar'])->assertNotFound();
+    }
+
+    public function test_uses_the_same_token_precedence_as_the_webpay_request(): void
+    {
+        $this->app->make('config')->set('transbank.protect.enabled', true);
+
+        // `WebpayRequest` commits `token` before `TBK_TOKEN`, so the protected token is `token`.
+        $this->app->make('cache')->put('transbank|token|committed', true);
+
+        $this->get('confirm?token=committed&TBK_TOKEN=aborted')->assertOk();
     }
 
     #[DataProvider('providesToken')]

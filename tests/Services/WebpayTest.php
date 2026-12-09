@@ -5,6 +5,8 @@ namespace Tests\Services;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
 use Laragear\Transbank\ApiRequest;
+use Laragear\Transbank\Events\Refunded;
+use Laragear\Transbank\Events\Refunding;
 use Laragear\Transbank\Events\TransactionCompleted;
 use Laragear\Transbank\Events\TransactionCreated;
 use Laragear\Transbank\Events\TransactionCreating;
@@ -358,19 +360,36 @@ class WebpayTest extends TestCase
         }
 
         $event->assertDispatched(
-            TransactionCreating::class,
-            static function (TransactionCreating $event) use ($nullifiedAmount): bool {
+            Refunding::class,
+            static function (Refunding $event) use ($nullifiedAmount, $token): bool {
+                static::assertEquals($nullifiedAmount, $event->amount);
+                static::assertEquals($token, $event->token);
+
+                return true;
+            }
+        );
+
+        // A refund creates nothing, so it must not fire the "creating" event.
+        $event->assertNotDispatched(TransactionCreating::class);
+
+        $event->assertDispatched(
+            TransactionCompleted::class,
+            static function (TransactionCompleted $event) use ($transbankResponse, $nullifiedAmount): bool {
                 static::assertEquals('webpay', $event->apiRequest->service);
                 static::assertEquals('refund', $event->apiRequest->action);
                 static::assertEquals($event->apiRequest['amount'], $nullifiedAmount);
+                static::assertEquals(new Transaction('webpay', 'refund', $transbankResponse), $event->transaction);
 
                 return true;
             }
         );
 
         $event->assertDispatched(
-            TransactionCompleted::class,
-            static function (TransactionCompleted $event) use ($transbankResponse, $nullifiedAmount): bool {
+            Refunded::class,
+            static function (Refunded $event) use ($transbankResponse, $nullifiedAmount, $token): bool {
+                static::assertEquals($nullifiedAmount, $event->amount);
+                static::assertEquals($token, $event->token);
+
                 static::assertEquals('webpay', $event->apiRequest->service);
                 static::assertEquals('refund', $event->apiRequest->action);
                 static::assertEquals($event->apiRequest['amount'], $nullifiedAmount);
