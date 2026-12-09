@@ -3,7 +3,11 @@
 namespace Laragear\Transbank\Services;
 
 use Illuminate\Contracts\Events\Dispatcher;
+use Laragear\Transbank\ApiRequest;
+use Laragear\Transbank\Events\Refunded;
+use Laragear\Transbank\Events\Refunding;
 use Laragear\Transbank\Http\Client;
+use Laragear\Transbank\Services\Transactions\Transaction;
 use Psr\Log\LoggerInterface;
 
 class Webpay
@@ -132,7 +136,7 @@ class Webpay
         $apiRequest = $this->request(static::ACTION_REFUND, ['amount' => $amount]);
 
         $this->log('Refunding transaction', ['token' => $token, 'api_request' => $apiRequest]);
-        $this->fireCreating($apiRequest);
+        $this->fireRefunding($token, $amount);
 
         $response = $this->send($apiRequest, ['{token}' => $token]);
 
@@ -140,6 +144,7 @@ class Webpay
 
         $this->logResponse($apiRequest, $response, $token);
         $this->fireCompleted($apiRequest, $transaction);
+        $this->fireRefunded($token, $amount, $apiRequest, $transaction);
 
         return $transaction;
     }
@@ -167,5 +172,21 @@ class Webpay
         $this->fireCompleted($apiRequest, $transaction);
 
         return $transaction;
+    }
+
+    /**
+     * Fires a Refunding event.
+     */
+    protected function fireRefunding(string $token, int $amount): void
+    {
+        $this->event->dispatch(new Refunding($token, $amount));
+    }
+
+    /**
+     * Fires a Refunded event.
+     */
+    protected function fireRefunded(string $token, int $amount, ApiRequest $apiRequest, Transaction $transaction): void
+    {
+        $this->event->dispatch(new Refunded($token, $amount, $apiRequest, $transaction));
     }
 }
