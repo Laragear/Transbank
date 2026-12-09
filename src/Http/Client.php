@@ -15,9 +15,12 @@ use Laragear\Transbank\Exceptions\ServerException;
 use Laragear\Transbank\Exceptions\UnknownException;
 use Laragear\Transbank\Transbank;
 use Throwable;
+use function explode;
 use function str_contains;
 use function str_replace;
+use function strtolower;
 use function strtoupper;
+use function trim;
 
 class Client
 {
@@ -138,7 +141,7 @@ class Client
     protected function throwExceptionOnResponseError(ApiRequest $apiRequest, Response $response): void
     {
         // Bail out if the response is present but is not JSON.
-        if ($response->header('Content-Type') !== 'application/json' ||
+        if (strtolower(trim(explode(';', $response->header('Content-Type'))[0])) !== 'application/json' ||
             !$response->toPsrResponse()->getBody()->getSize()) {
             throw new ServerException('Non-JSON response received.', $apiRequest, $response);
         }
