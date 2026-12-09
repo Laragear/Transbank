@@ -59,8 +59,10 @@ class Client
 
     /**
      * Sends a transaction to Transbank servers.
+     *
+     * An empty body is accepted when `$allowEmptyBody` is true, like on registration deletions.
      */
-    public function send(string $method, string $endpoint, ApiRequest $request): Response
+    public function send(string $method, string $endpoint, ApiRequest $request, bool $allowEmptyBody = false): Response
     {
         /** @var \Illuminate\Http\Client\PendingRequest $pendingRequest */
         $pendingRequest = $this->http
@@ -87,7 +89,7 @@ class Client
 
         $response = $this->toTransbank($pendingRequest, $request, strtoupper($method), $endpoint);
 
-        $this->throwExceptionOnResponseError($request, $response);
+        $this->throwExceptionOnResponseError($request, $response, $allowEmptyBody);
 
         return $response;
     }
@@ -135,8 +137,15 @@ class Client
     /**
      * Checks if the Response is an error or not.
      */
-    protected function throwExceptionOnResponseError(ApiRequest $apiRequest, Response $response): void
+    protected function throwExceptionOnResponseError(ApiRequest $apiRequest, Response $response, bool $allowEmptyBody = false): void
     {
+        // A successful empty body, like a 204, has nothing to check as JSON.
+        $isEmpty = ! $response->toPsrResponse()->getBody()->getSize();
+
+        if ($allowEmptyBody && $isEmpty && $response->successful()) {
+            return;
+        }
+
         // Bail out if the response is present but is not JSON.
         if (strtolower(trim(explode(';', $response->header('Content-Type'))[0])) !== 'application/json' ||
             !$response->toPsrResponse()->getBody()->getSize()) {

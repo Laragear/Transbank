@@ -367,6 +367,25 @@ class ClientTest extends TestCase
         static::assertSame('quz', $response->json('baz'));
     }
 
+    public function test_accepts_empty_body_when_allowed(): void
+    {
+        $this->mock(Factory::class)->expects('withoutRedirecting')->andReturnUsing(
+            static function (): MockInterface {
+                $pending = Mockery::mock(PendingRequest::class)->makePartial();
+
+                $pending->expects('send')->andReturn(new Response(new GuzzleResponse(204)));
+
+                return $pending;
+            }
+        );
+
+        $response = $this->app->make(Client::class)->send(
+            'delete', 'https://endpoint/{api_version}/', new ApiRequest('foo', 'bar'), true
+        );
+
+        static::assertSame(204, $response->status());
+    }
+
     public function test_throws_server_exception_if_response_not_json(): void
     {
         $this->expectException(ServerException::class);
