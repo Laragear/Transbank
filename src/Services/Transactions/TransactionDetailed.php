@@ -24,7 +24,7 @@ class TransactionDetailed extends Fluent
     public function isAllSuccessful(): bool
     {
         foreach ($this->array('details') as $detail) {
-            if ($detail['response_code'] !== 0) {
+            if (($detail['response_code'] ?? null) !== 0) {
                 return false;
             }
         }

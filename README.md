@@ -197,12 +197,12 @@ Transbank may return the user to your application with a `POST` request. These c
 
 Nowadays Transbank returns the user with a `GET` request, but the `POST` flavor may still show up, so this middleware handles it just in case.
 
-To avoid that, use the convenient `RouteRedirect` facade to create a ready-made route that handles the `POST` failure request back to your application. When this redirection is processed, your browser sends its cookies to the application, recovering the session.
+To avoid that, use the convenient `RouteRedirect` class to create a ready-made route that handles the `POST` failure request back to your application. When this redirection is processed, your browser sends its cookies to the application, recovering the session.
 
 ```php
 use Illuminate\Support\Facades\Route;
 use Laragear\Transbank\Http\Requests\WebpayRequest;
-use Laragear\Transbank\Facades\RouteRedirect;
+use Laragear\Transbank\RouteRedirect;
 
 Route::get('confirm', function (WebpayRequest $request) {
     // ...
@@ -216,7 +216,7 @@ By default, the redirection uses the same path, but you can change it using a se
 ```php
 use Illuminate\Support\Facades\Route;
 use Laragear\Transbank\Http\Requests\WebpayRequest;
-use Laragear\Transbank\Facades\RouteRedirect;
+use Laragear\Transbank\RouteRedirect;
 
 Route::get('confirm', function (WebpayRequest $request) {
     // ... Handle the successful transaction.

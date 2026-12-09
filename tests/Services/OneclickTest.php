@@ -172,7 +172,10 @@ class OneclickTest extends TestCase
                 static::assertEquals(substr($token, 0, 8).'...', $context['token']);
                 static::assertEquals('oneclick', $context['api_request']->service);
                 static::assertEquals('confirm', $context['api_request']->action);
-                static::assertEquals($transbankResponse, $context['raw_response']);
+                static::assertEquals(
+                    array_merge($transbankResponse, ['tbk_user' => substr($transbankResponse['tbk_user'], 0, 8).'...']),
+                    $context['raw_response']
+                );
 
                 return true;
             },

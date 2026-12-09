@@ -2,6 +2,7 @@
 
 namespace Tests\Services\Transactions;
 
+use ErrorException;
 use Laragear\Transbank\Services\Transactions\Transaction;
 use Laragear\Transbank\Services\Transactions\TransactionDetailed;
 use PHPUnit\Framework\TestCase as PHPUnitTestCase;
@@ -32,6 +33,28 @@ class TransactionDetailedTest extends PHPUnitTestCase
 
         static::assertFalse($transaction->isAllSuccessful());
         static::assertTrue($transaction->isNotAllSuccessful());
+    }
+
+    public function test_detail_without_response_code_is_not_successful(): void
+    {
+        $transaction = new TransactionDetailed('foo', 'bar', [
+            'details' => [
+                [ 'response_code' => 0 ],
+                [ 'error_message' => 'foo' ],
+            ]
+        ]);
+
+        // Laravel turns PHP warnings (like an undefined array key) into exceptions.
+        set_error_handler(static function (int $level, string $message): never {
+            throw new ErrorException($message, 0, $level);
+        });
+
+        try {
+            static::assertFalse($transaction->isAllSuccessful());
+            static::assertTrue($transaction->isNotAllSuccessful());
+        } finally {
+            restore_error_handler();
+        }
     }
 
     public function test_card_number(): void
