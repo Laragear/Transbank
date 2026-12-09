@@ -31,7 +31,7 @@ class RedirectTransbankFailure
                 'TBK_ID_SESION',
                 'TBK_ORDEN_COMPRA',
                 'url_webpay',
-            ));
+            ), static fn (mixed $value): bool => $value !== null && $value !== '');
 
             $target = $route ? route($route) : $request->fullUrl();
 
