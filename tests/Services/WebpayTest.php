@@ -340,16 +340,8 @@ class WebpayTest extends TestCase
             static::assertEquals($value, $response->{$key});
         }
 
-        $event->assertDispatched(
-            TransactionCreating::class,
-            static function (TransactionCreating $event) use ($nullifiedAmount): bool {
-                static::assertEquals('webpay', $event->apiRequest->service);
-                static::assertEquals('refund', $event->apiRequest->action);
-                static::assertEquals($event->apiRequest['amount'], $nullifiedAmount);
-
-                return true;
-            }
-        );
+        // A refund creates nothing, so it must not fire the "creating" event.
+        $event->assertNotDispatched(TransactionCreating::class);
 
         $event->assertDispatched(
             TransactionCompleted::class,

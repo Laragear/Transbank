@@ -132,7 +132,6 @@ class Webpay
         $apiRequest = $this->request(static::ACTION_REFUND, ['amount' => $amount]);
 
         $this->log('Refunding transaction', ['token' => $token, 'api_request' => $apiRequest]);
-        $this->fireCreating($apiRequest);
 
         $response = $this->send($apiRequest, ['{token}' => $token]);
 
